@@ -41,14 +41,15 @@ main{flex:1;display:flex;flex-direction:column;width:100%;max-width:900px;margin
 .c.out>*{opacity:.45}
 .c .n{display:flex;align-items:center;justify-content:space-between;font-size:15px;line-height:22px;padding:0 2px}
 .c .n svg{width:21px;height:21px}
-.c .p{font-size:13px;line-height:15px;font-weight:700;text-align:right;padding-right:2px}
+.c .p{font-size:11px;line-height:13px;font-weight:500;text-align:right;padding-right:2px}
 .sun .n i,.hol .n i{color:var(--red)}.sat .n i{color:var(--sat)}i{font-style:normal}
 .today .n i{background:var(--blue);color:#fff!important;border-radius:11px;min-width:22px;text-align:center}
 .w-sun{background:var(--sun)}.w-cloud{background:var(--cloud)}.w-rain{background:var(--rain)}.w-snow{background:var(--snow)}
 .far.w-sun{background:color-mix(in srgb,var(--sun) 40%,var(--bg))}.far.w-cloud{background:color-mix(in srgb,var(--cloud) 40%,var(--bg))}.far.w-rain{background:color-mix(in srgb,var(--rain) 40%,var(--bg))}.far.w-snow{background:color-mix(in srgb,var(--snow) 40%,var(--bg))}
-.e{font-size:12px;line-height:17px;font-weight:700;border-radius:4px;padding:0 3px;color:#fff;white-space:nowrap;overflow:hidden}
-.h{font-size:12px;line-height:16px;color:var(--red);white-space:nowrap;overflow:hidden;padding:0 2px}
-.m{font-size:12px;line-height:15px;font-weight:700;text-align:right;margin-top:auto;padding-right:2px;white-space:nowrap}
+.e{font-size:9.5px;letter-spacing:-.2px;line-height:14px;font-weight:500;border-radius:3px;padding:0 1.5px;color:#fff;background:var(--k);flex:none;-webkit-text-size-adjust:100%;white-space:nowrap;overflow:hidden}
+.e.t{background:none;color:light-dark(var(--k),color-mix(in srgb,var(--k) 45%,#fff))}
+.h{font-size:9px;line-height:13px;flex:none;color:var(--red);white-space:nowrap;overflow:hidden;padding:0 2px}
+.m{font-size:10px;line-height:13px;font-weight:500;text-align:right;margin-top:auto;padding-right:2px;white-space:nowrap}
 #note{font-size:13px;color:var(--sub);margin:0;padding:8px 14px 150px}
 #add{position:fixed;right:18px;bottom:calc(74px + env(safe-area-inset-bottom));width:60px;height:60px;border-radius:50%;background:var(--accent);color:#141a3a;font-size:32px;line-height:1;box-shadow:0 3px 10px #0004}
 #toast{position:fixed;left:16px;bottom:calc(80px + env(safe-area-inset-bottom));right:92px;z-index:2;max-width:420px;background:var(--ink);color:var(--bg);border-radius:12px;padding:4px 6px 4px 14px;display:flex;align-items:center;justify-content:space-between;font-size:15px;min-height:48px}
@@ -167,6 +168,8 @@ const of=k=>evs.filter(e=>e.date===k).sort((a,b)=>(a.time||'').localeCompare(b.t
 const wet=f=>f&&f.p>=50;
 /* マスに出す天気: 予定の場所のうち一番降りそうな所。なければふだんの場所 */
 const dayFc=k=>{const l=of(k).map(e=>fc(e.place||home,k)).filter(Boolean).sort((a,b)=>b.p-a.p);return l[0]||fc(home,k)};
+/* 終日の予定は塗りつぶし、時刻のある予定は色文字だけ */
+const allday=e=>e.allDay??!e.time;
 const colr=e=>COL[e.color]||COL[0];
 
 function draw(){
@@ -175,9 +178,9 @@ function draw(){
  $('home').innerHTML=Object.keys(PL).map(p=>`<option ${p===home?'selected':''}>${p}</option>`).join('');
  const s=new Date(cur);s.setDate(1-s.getDay());
  const days=new Date(cur.getFullYear(),cur.getMonth()+1,0).getDate(),rows=Math.ceil((cur.getDay()+days)/7);let h='';
- for(let i=0;i<rows*7;i++){const d=new Date(s.getFullYear(),s.getMonth(),s.getDate()+i),k=key(d),f=dayFc(k),l=of(k),hol=HOL[k],amt=sum(mOf(k),'out'),mx=f&&amt?2:3;
+ for(let i=0;i<rows*7;i++){const d=new Date(s.getFullYear(),s.getMonth(),s.getDate()+i),k=key(d),f=dayFc(k),l=of(k),hol=HOL[k],amt=sum(mOf(k),'out'),mx=4-(f&&amt?1:0)-(f&&hol?1:0);
   const c=['c',d.getMonth()!==cur.getMonth()&&!f&&'out',d.getDay()===0&&'sun',d.getDay()===6&&'sat',hol&&'hol',off(k)===0&&'today',f&&'w-'+f.w,f&&f.n>3&&'far'].filter(Boolean).join(' ');
-  h+=`<button class="${c}" data-k="${k}" aria-label="${jp(k)}${f?' '+NAME[f.w]+' 降水確率'+f.p+'%':''} 予定${l.length}件${amt?' 支出'+yen(amt):''}"><span class="n"><i>${d.getDate()}</i>${f?icon(f.w):''}</span>${f?`<span class="p">${f.p}%</span>`:''}${hol?`<span class="h">${hol}</span>`:''}${l.slice(0,l.length>mx?mx-1:mx).map(e=>`<span class="e" style="background:${colr(e)}">${esc(e.title)}</span>`).join('')}${l.length>mx?`<span class="h" style="color:var(--sub)">ほか${l.length-mx+1}件</span>`:''}${amt?`<span class="m">${short(amt)}</span>`:''}</button>`}
+  h+=`<button class="${c}" data-k="${k}" aria-label="${jp(k)}${f?' '+NAME[f.w]+' 降水確率'+f.p+'%':''} 予定${l.length}件${amt?' 支出'+yen(amt):''}"><span class="n"><i>${d.getDate()}</i>${f?icon(f.w):''}</span>${f?`<span class="p">${f.p}%</span>`:''}${hol?`<span class="h">${hol}</span>`:''}${l.slice(0,l.length>mx?mx-1:mx).map(e=>`<span class="e${allday(e)?'':' t'}" style="--k:${colr(e)}">${esc(e.title)}</span>`).join('')}${l.length>mx?`<span class="h" style="color:var(--sub)">ほか${l.length-mx+1}件</span>`:''}${amt?`<span class="m">${short(amt)}</span>`:''}</button>`}
  $('grid').innerHTML=h;
  const al=evs.filter(e=>e.outdoor&&wet(fc(e.place||home,e.date))).sort((a,b)=>a.date.localeCompare(b.date));
  $('alert').innerHTML=al.slice(0,2).map(e=>{const f=fc(e.place||home,e.date);return `<button data-k="${esc(e.date)}"><b>${jp(e.date)} ${esc(e.title)}は${NAME[f.w]}予報 ${f.p}%</b><br>${e.rain?'雨の日プラン：'+esc(e.rain):'雨の日プランがまだです。タップして決める'}</button>`}).join('');
@@ -242,19 +245,23 @@ function day(k){sel=k;edit=null;const l=of(k),ml=mOf(k),ps=[...new Set(l.map(e=>
  $('sheet').innerHTML=`<div class="top"><h2>${jp(k)}</h2><button class="x" data-a="close" aria-label="閉じる">×</button></div>`+
  (fc(home,k)?ps.map(p=>{const f=fc(p,k);if(!f)return'';const c=v=>Math.max(0,Math.min(100,v));return `<div class="wx w-${f.w}"><div class="r">${icon(f.w)}<div><strong>${esc(p)} ${NAME[f.w]}</strong>最高${f.hi}℃ / 最低${f.lo}℃${f.n>3?'（目安）':''}</div></div><div class="t">${[['朝',f.parts[0]],['昼',f.parts[1]],['夜',f.parts[2]]].map(([a,b])=>`<span>${a}<b>${c(b)}%</b></span>`).join('')}</div>${f.p>=50?'傘を忘れずに。':f.p>=30?'折りたたみ傘があると安心です。':''}</div>`}).join(''):
  n>6?(()=>{const d=parse(k);d.setDate(d.getDate()-6);return `<p style="color:var(--sub);font-size:14px">天気は${jp(key(d))}から表示されます。</p>`})():n>=0?'<p style="color:var(--sub);font-size:14px">この日の天気はまだ取得できていません。</p>':'')+
- (l.map(e=>`<button class="ev" data-e="${esc(e.id)}" style="--k:${colr(e)}"><b>${esc(e.title)}</b><span>${[e.time,e.place||home,e.outdoor&&'屋外',e.rid&&'くり返し'].filter(Boolean).map(esc).join('・')}</span>${e.rain?`<span class="rp">雨の日プラン：${esc(e.rain)}</span>`:''}${(t=>t?`<span class="rp">使ったお金：${yen(t)}</span>`:'')(sum(ml.filter(x=>x.eventId===e.id),'out'))}</button>`).join('')||'<p>予定はありません。</p>')+
+ (l.map(e=>`<button class="ev" data-e="${esc(e.id)}" style="--k:${colr(e)}"><b>${esc(e.title)}</b><span>${[allday(e)?'終日':e.time+(e.end?'〜'+e.end:''),e.place||home,e.outdoor&&'屋外',e.rid&&'くり返し'].filter(Boolean).map(esc).join('・')}</span>${e.rain?`<span class="rp">雨の日プラン：${esc(e.rain)}</span>`:''}${(t=>t?`<span class="rp">使ったお金：${yen(t)}</span>`:'')(sum(ml.filter(x=>x.eventId===e.id),'out'))}</button>`).join('')||'<p>予定はありません。</p>')+
  (ml.length?`<p class="dh"><span>お金</span><span>支出 ${yen(sum(ml,'out'))}</span></p>${ml.map(mrow).join('')}`:'')+
  `<button class="go" data-a="new">この日に予定を追加</button><button class="go alt" data-a="mnew">お金を記録</button>`;open_()}
 function form(e){edit=e;mode='ev';const v=e;
  $('sheet').innerHTML=`<form id="f"><div class="top"><h2>${v.id?'予定を編集':'予定を追加'}</h2><button type="button" class="x" data-a="close" aria-label="閉じる">×</button></div>
 <label for="fT">予定</label><input id="fT" maxlength="60" required value="${esc(v.title)}" placeholder="例：フットサル">
-<div class="two"><div><label for="fD">日付</label><input id="fD" type="date" required value="${esc(v.date)}"></div><div><label for="fH">時刻</label><input id="fH" type="time" value="${esc(v.time)}"></div></div>
+<label class="ck"><input id="fL" type="checkbox" ${allday(v)?'checked':''}>終日</label>
+<label for="fD" style="margin-top:0">日付</label><input id="fD" type="date" required value="${esc(v.date)}">
+<div class="two" id="fTm" style="grid-template-columns:1fr 1fr" ${allday(v)?'hidden':''}><div><label for="fH">開始</label><input id="fH" type="time" value="${esc(v.time)}"></div><div><label for="fE">終了</label><input id="fE" type="time" value="${esc(v.end)}"></div></div>
 ${v.rid?`<label class="ck"><input id="fA" type="checkbox">この日以降のくり返しにも反映する</label>`:`<div class="two" style="grid-template-columns:1fr 1fr"><div><label for="fY">くり返し</label><select id="fY"><option value="">なし</option><option value="7">毎週</option><option value="14">2週間ごと</option><option value="m">毎月（同じ日）</option></select></div><div id="fUw" hidden><label for="fU">いつまで</label><input id="fU" type="date"></div></div>`}
 <label for="fP">場所（ここの天気が出ます）</label><select id="fP"><option value="">ふだんの場所</option>${Object.keys(PL).map(p=>`<option ${p===v.place?'selected':''}>${p}</option>`).join('')}</select>
 <label class="ck"><input id="fO" type="checkbox" ${v.outdoor?'checked':''}>屋外の予定（雨予報なら知らせる）</label>
 <label for="fR">雨の日プラン</label><textarea id="fR" rows="2" maxlength="200" placeholder="例：水族館に変更">${esc(v.rain)}</textarea>
 <fieldset><legend>色</legend>${COL.map((c,i)=>`<label style="--k:${c}"><input type="radio" name="fc" value="${i}" aria-label="色${i+1}" ${i===(v.color||0)?'checked':''}></label>`).join('')}</fieldset>
 <button class="go">保存</button>${v.id?'<button type="button" class="del" data-a="del">'+(v.rid?'この日だけ削除':'この予定を削除')+'</button>'+(v.rid?'<button type="button" class="del" data-a="delall">この日以降をすべて削除</button>':''):''}</form>`;
+ let was=$('fH').value;$('fL').onchange=()=>{$('fTm').hidden=$('fL').checked;if(!$('fL').checked&&!$('fH').value){const b=blank('');$('fH').value=was=b.time;$('fE').value=b.end}};
+ $('fH').onchange=()=>{const n=$('fH').value;if(n&&was&&$('fE').value)$('fE').value=hhmm(Math.min(1439,Math.max(0,mins($('fE').value)+mins(n)-mins(was))));if(n)was=n};
  if($('fY'))$('fY').onchange=()=>{$('fUw').hidden=!$('fY').value;if($('fY').value&&!$('fU').value){const d=parse($('fD').value||key(new Date()));$('fU').value=key(new Date(d.getFullYear(),d.getMonth()+3,0))}};
  open_()}
 /* くり返し: 1回ずつの予定として保存し、rid でひとまとまりにする */
@@ -262,12 +269,13 @@ const dates=(from,y,until)=>{const o=[],s=parse(from),u=parse(until);for(let i=0
 const rest=e=>evs.filter(x=>x.rid&&x.rid===e.rid&&x.date>=e.date);
 async function many(l,del){try{await local.batch(async()=>{for(const e of l)del?await db.doc('events/'+e.id).delete():await db.doc('events/'+e.id).set(strip(e))})}catch{toast('保存できませんでした。端末の空き容量を確認してください')}}
 const open_=()=>{if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0};
-const vals=()=>({...edit,title:$('fT').value.trim(),date:$('fD').value,time:$('fH').value,place:$('fP').value,outdoor:$('fO').checked,rain:$('fR').value.trim(),color:+(document.querySelector('[name=fc]:checked')?.value||0)});
+const vals=()=>({...edit,title:$('fT').value.trim(),date:$('fD').value,allDay:$('fL').checked,time:$('fL').checked?'':$('fH').value,end:$('fL').checked?'':$('fE').value,place:$('fP').value,outdoor:$('fO').checked,rain:$('fR').value.trim(),color:+(document.querySelector('[name=fc]:checked')?.value||0)});
 function toast(t,u){last=u||null;$('toast').firstElementChild.textContent=t;$('undo').hidden=!u;$('toast').hidden=false;clearTimeout(tm);tm=setTimeout(()=>$('toast').hidden=true,6000)}
 const strip=({id,...r})=>r;
 async function put(e){evs=evs.filter(x=>x.id!==e.id).concat(e);draw();if(db)try{await db.doc('events/'+e.id).set(strip(e))}catch{toast('保存できませんでした。通信を確認してもう一度お試しください')}}
 async function rm(e){evs=evs.filter(x=>x.id!==e.id);draw();if(db)try{await db.doc('events/'+e.id).delete()}catch{toast('削除できませんでした')}}
-const blank=k=>({title:'',date:k,time:'',place:'',outdoor:false,rain:'',color:0});
+const hhmm=m=>pad(Math.floor(m/60))+':'+pad(m%60),mins=t=>{const[a,b]=t.split(':');return a*60+ +b};
+const blank=k=>({title:'',date:k,allDay:false,time:hhmm(Math.min(22,new Date().getHours()+1)*60),end:hhmm(Math.min(22,new Date().getHours()+1)*60+60),place:'',outdoor:false,rain:'',color:0});
 const move=n=>{cur=new Date(cur.getFullYear(),cur.getMonth()+n,1);watch();draw()};
 
 $('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);
@@ -295,7 +303,7 @@ $('sheet').addEventListener('submit',e=>{e.preventDefault();
  const nid=c=>c+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
  if(mode==='bu'){budget=num($('mA').value);$('dlg').close();draw();if(db)db.doc('settings/money').set({budget}).catch(()=>toast('予算を保存できませんでした'));return}
  if(mode==='mo'){const v=mvals(),old=edit.id?edit:null;if(!v.amount){$('mA').focus();toast('金額を入れてください');return}v.id=v.id||nid('m');mput(v,old);if(from)day(v.date);else{$('dlg').close();if(view==='k'){pick=v.date;const d=parse(pick);cur=new Date(d.getFullYear(),d.getMonth(),1);watch();draw();book(true)}}toast('記録しました');return}
- const v=vals();if(!v.title){$('fT').focus();return}v.id=v.id||nid('e');
+ const v=vals();if(!v.title){$('fT').focus();return}if(!v.allDay&&!v.time){toast('開始時刻を入れるか、「終日」を選んでください');$('fH').focus();return}v.id=v.id||nid('e');
  const y=$('fY')?.value,un=$('fU')?.value;
  if(y){if(!un||un<v.date){toast('「いつまで」に、予定より後の日付を入れてください');$('fU').focus();return}
   v.rid=nid('r');const l=dates(v.date,y,un).map((d,i)=>({...v,date:d,id:i?v.rid+'-'+d:v.id}));many(l);toast(l.length+'件の予定を登録しました')}
