@@ -33,10 +33,16 @@ header button{min-width:44px;height:44px;border-radius:12px;font-weight:700;font
 <div id="alert"></div>
 <style>
 main{flex:1;display:flex;flex-direction:column;width:100%;max-width:900px;margin:0 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}#alert{flex:none}header{position:fixed;top:0;left:0;right:0;z-index:1}@media(display-mode:standalone){header{padding-top:calc(28px + env(safe-area-inset-top))}}
-#dow,#grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+#dow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
 #dow{text-align:center;font-size:13px;padding:4px 0;color:var(--sub)}
 #dow :first-child{color:var(--red)}#dow :last-child{color:var(--sat)}
-#grid{flex:1 0 auto;grid-auto-rows:minmax(96px,1fr);border-top:1px solid var(--line)}
+#dow{position:sticky;top:0;z-index:3;background:var(--bg);flex:none;border-bottom:1px solid var(--line)}#dow{width:100%}
+#grid.vt{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:100px;position:relative;flex:none}
+#grid.hz{flex:1 0 auto;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}#grid.hz::-webkit-scrollbar{display:none}
+.pg{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:minmax(96px,1fr)}
+.c.mt{border-top:2px solid var(--sub);padding-top:1px}.c.ml{border-left:2px solid var(--sub);padding-left:0}
+.wm{position:absolute;left:0;right:0;height:100px;display:grid;place-items:center;font-size:56px;font-weight:800;color:var(--ink);opacity:.09;pointer-events:none}
+main.v #note{display:none}
 .c{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:2px;padding:3px 2px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);text-align:left;overflow:hidden}
 .c.out>*{opacity:.45}
 .c .n{display:flex;align-items:center;justify-content:space-between;font-size:15px;line-height:22px;padding:0 2px}
@@ -50,7 +56,7 @@ main{flex:1;display:flex;flex-direction:column;width:100%;max-width:900px;margin
 .e.t{background:none;color:light-dark(var(--k),color-mix(in srgb,var(--k) 45%,#fff))}
 .h{font-size:9px;line-height:13px;flex:none;color:var(--red);white-space:nowrap;overflow:hidden;padding:0 2px}
 .m{font-size:10px;line-height:13px;font-weight:500;text-align:right;margin-top:auto;padding-right:2px;white-space:nowrap}
-#note{font-size:13px;color:var(--sub);margin:0;padding:8px 14px 150px}
+#note{font-size:13px;color:var(--sub);margin:0;padding:8px 90px 10px 14px}main{margin-bottom:calc(61px + env(safe-area-inset-bottom))!important}
 #add{position:fixed;right:18px;bottom:calc(74px + env(safe-area-inset-bottom));width:60px;height:60px;border-radius:50%;background:var(--accent);color:#141a3a;font-size:32px;line-height:1;box-shadow:0 3px 10px #0004}
 #toast{position:fixed;left:16px;bottom:calc(80px + env(safe-area-inset-bottom));right:92px;z-index:2;max-width:420px;background:var(--ink);color:var(--bg);border-radius:12px;padding:4px 6px 4px 14px;display:flex;align-items:center;justify-content:space-between;font-size:15px;min-height:48px}
 #toast[hidden]{display:none}#toast button{min-height:44px;padding:0 12px;font-weight:800;text-decoration:underline}
@@ -146,7 +152,7 @@ let wxErr=false;
 const local=(()=>{const P='tc:db:',L=new Set(),get=p=>{try{return JSON.parse(localStorage.getItem(P+p))}catch{return null}},fire=()=>{if(!hold)L.forEach(f=>f())};let hold=false;
  const all=()=>Object.keys(localStorage).filter(k=>k.startsWith(P)).map(k=>k.slice(P.length));
  const sub=f=>{L.add(f);queueMicrotask(()=>L.has(f)&&f());return()=>L.delete(f)};
- return{all,get,async batch(f){hold=true;try{await f()}finally{hold=false;fire()}},doc:p=>({async set(d){localStorage.setItem(P+p,JSON.stringify(d));fire()},async delete(){localStorage.removeItem(P+p);fire()},onSnapshot:n=>sub(()=>{const d=get(p);n({exists:!!d,data:()=>d})})}),
+ return{all,get,each:(c,n)=>sub(()=>n(all().filter(p=>p.startsWith(c)).sort().map(p=>[p,get(p)]))),async batch(f){hold=true;try{await f()}finally{hold=false;fire()}},doc:p=>({async set(d){localStorage.setItem(P+p,JSON.stringify(d));fire()},async delete(){localStorage.removeItem(P+p);fire()},onSnapshot:n=>sub(()=>{const d=get(p);n({exists:!!d,data:()=>d})})}),
  collection:c=>({onSnapshot:n=>sub(()=>n({docs:all().filter(p=>p.startsWith(c+'/')&&!p.slice(c.length+1).includes('/')).sort().map(p=>{const d=get(p);return{id:p.slice(c.length+1),data:()=>d}})}))})}})();
 const HOL={'2026-12-31':'','2027-01-01':'元日','2027-01-11':'成人の日','2027-02-11':'建国記念の日','2027-02-23':'天皇誕生日','2027-03-21':'春分の日','2027-03-22':'振替休日','2027-04-29':'昭和の日','2027-05-03':'憲法記念日','2027-05-04':'みどりの日','2027-05-05':'こどもの日','2027-07-19':'海の日','2027-08-11':'山の日','2027-09-20':'敬老の日','2027-09-23':'秋分の日','2027-10-11':'スポーツの日','2027-11-03':'文化の日','2027-11-23':'勤労感謝の日'};
 const CL='<path d="M7 19a5 5 0 0 1 .4-10A6 6 0 0 1 19 10.500a4.300 4.300 0 0 1-.5 8.500z" ';
@@ -167,21 +173,45 @@ cur=new Date(cur.getFullYear(),cur.getMonth(),1);
 const of=k=>evs.filter(e=>e.date===k).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
 const wet=f=>f&&f.p>=50;
 /* マスに出す天気: 予定の場所のうち一番降りそうな所。なければふだんの場所 */
-const dayFc=k=>{const l=of(k).map(e=>fc(e.place||home,k)).filter(Boolean).sort((a,b)=>b.p-a.p);return l[0]||fc(home,k)};
+const dayFc=k=>{const n=off(k);if(n<0||n>6)return null;const l=of(k).map(e=>fc(e.place||home,k)).filter(Boolean).sort((a,b)=>b.p-a.p);return l[0]||fc(home,k)};
 /* 終日の予定は塗りつぶし、時刻のある予定は色文字だけ */
 const allday=e=>e.allDay??!e.time;
 const colr=e=>COL[e.color]||COL[0];
 
+/* ---- 月表示: mode 'v' は縦に続くカレンダー、'h' は1か月ずつ横にスライド ---- */
+let calMode='v',base=null,weeks=0,raf=0,keep=0,idx={};const RH=100,M=()=>document.querySelector('main');
+const add7=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n),sun=d=>add7(d,-d.getDay()),weekOf=d=>Math.round((sun(d)-base)/6048e5);
+function cell(d,m){const k=key(d),f=dayFc(k),l=(idx[k]||[]).slice().sort((a,b)=>(a.time||'').localeCompare(b.time||'')),hol=HOL[k],amt=sum(mOf(k),'out'),mx=4-(f&&amt?1:0)-(f&&hol?1:0);
+  const c=['c',m!=null&&d.getMonth()!==m&&!f&&'out',m==null&&d.getDate()<8&&'mt',m==null&&d.getDate()===1&&d.getDay()&&'ml',d.getDay()===0&&'sun',d.getDay()===6&&'sat',hol&&'hol',off(k)===0&&'today',f&&'w-'+f.w,f&&f.n>3&&'far'].filter(Boolean).join(' ');
+  return `<button class="${c}" data-k="${k}" aria-label="${jp(k)}${f?' '+NAME[f.w]+' 降水確率'+f.p+'%':''} 予定${l.length}件${amt?' 支出'+yen(amt):''}"><span class="n"><i>${d.getDate()}</i>${f?icon(f.w):''}</span>${f?`<span class="p">${f.p}%</span>`:''}${hol?`<span class="h">${hol}</span>`:''}${l.slice(0,l.length>mx?mx-1:mx).map(e=>`<span class="e${allday(e)?'':' t'}" style="--k:${colr(e)}">${esc(e.title)}</span>`).join('')}${l.length>mx?`<span class="h" style="color:var(--sub)">ほか${l.length-mx+1}件</span>`:''}${amt?`<span class="m">${short(amt)}</span>`:''}</button>`}
+function grid(){
+ cancelAnimationFrame(raf);raf=0;idx={};for(const e of evs)(idx[e.date]??=[]).push(e);
+ const G=$('grid');G.className=calMode==='v'?'vt':'hz';M().classList.toggle('v',calMode==='v');
+ if(calMode==='v'){
+  if(!base){base=sun(new Date(cur.getFullYear()-1,cur.getMonth(),1));weeks=Math.ceil((new Date(cur.getFullYear()+1,cur.getMonth()+1,1)-base)/6048e5)}
+  let h='';for(let i=0;i<weeks*7;i++){const d=add7(base,i);h+=cell(d,null)}
+  for(let i=0;i<weeks;i++){const d=add7(base,i*7+3);if(d.getDate()>14&&d.getDate()<22)h+=`<span class="wm" style="top:${i*RH}px" aria-hidden="true">${d.getMonth()+1}月</span>`}
+  G.innerHTML=h;
+ }else{
+  G.innerHTML=[-1,0,1].map(n=>{const a=new Date(cur.getFullYear(),cur.getMonth()+n,1),s=sun(a),R=Math.ceil((a.getDay()+new Date(a.getFullYear(),a.getMonth()+1,0).getDate())/7);let h='';for(let i=0;i<R*7;i++)h+=cell(add7(s,i),a.getMonth());return `<div class="pg" ${n?'aria-hidden="true"':''}>${h}</div>`}).join('');
+  G.scrollLeft=G.clientWidth}}
+const later=()=>{if(!raf)raf=requestAnimationFrame(grid)};
+const title=()=>$('ym').innerHTML=`<small>${cur.getFullYear()}年</small>${cur.getMonth()+1}月`;
+const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+/* 指定した日の週を画面の上から row 行目に出す */
+function goDay(d,row=0,smooth=false){
+ if(calMode==='h'){cur=new Date(d.getFullYear(),d.getMonth(),1);title();grid();return}
+ if(base&&(weekOf(d)<4||weekOf(d)>weeks-12)){base=null;cur=new Date(d.getFullYear(),d.getMonth(),1);smooth=false}
+ if(!base||raf)grid();M().scrollTo({top:Math.max(0,(weekOf(d)-row)*RH),behavior:smooth&&!calm()?'smooth':'instant'});if(!smooth)seen()}
+/* スクロール位置から見出しの月を決める。端に近づいたら続きを足す */
+function seen(){if(view!=='c'||calMode!=='v'||!base||M().hidden)return;keep=M().scrollTop;
+ const d=add7(base,Math.floor(keep/RH+1.5)*7+3);if(d.getMonth()!==cur.getMonth()||d.getFullYear()!==cur.getFullYear()){cur=new Date(d.getFullYear(),d.getMonth(),1);title()}
+ if(keep>(weeks-14)*RH){weeks+=26;grid()}else if(keep<4*RH){base=add7(base,-182);weeks+=26;grid();M().scrollTop=keep=keep+26*RH}}
 function draw(){
- $('ym').innerHTML=`<small>${cur.getFullYear()}年</small>${cur.getMonth()+1}月`;
- $('wxs').textContent=wx?(t=>`${t.getMonth()+1}/${t.getDate()} ${t.getHours()}:${pad(t.getMinutes())}更新`)(new Date(wx.at)):wxErr?'天気を取得できません':'天気を取得中…';
+ title();
+ $('wxs').textContent=wx?(t=>'Open-Meteo '+(key(t)===key(new Date())?`${t.getHours()}:${pad(t.getMinutes())}更新`:`${t.getMonth()+1}/${t.getDate()}`))(new Date(wx.at)):wxErr?'天気を取得できません':'天気を取得中…';
  $('home').innerHTML=Object.keys(PL).map(p=>`<option ${p===home?'selected':''}>${p}</option>`).join('');
- const s=new Date(cur);s.setDate(1-s.getDay());
- const days=new Date(cur.getFullYear(),cur.getMonth()+1,0).getDate(),rows=Math.ceil((cur.getDay()+days)/7);let h='';
- for(let i=0;i<rows*7;i++){const d=new Date(s.getFullYear(),s.getMonth(),s.getDate()+i),k=key(d),f=dayFc(k),l=of(k),hol=HOL[k],amt=sum(mOf(k),'out'),mx=4-(f&&amt?1:0)-(f&&hol?1:0);
-  const c=['c',d.getMonth()!==cur.getMonth()&&!f&&'out',d.getDay()===0&&'sun',d.getDay()===6&&'sat',hol&&'hol',off(k)===0&&'today',f&&'w-'+f.w,f&&f.n>3&&'far'].filter(Boolean).join(' ');
-  h+=`<button class="${c}" data-k="${k}" aria-label="${jp(k)}${f?' '+NAME[f.w]+' 降水確率'+f.p+'%':''} 予定${l.length}件${amt?' 支出'+yen(amt):''}"><span class="n"><i>${d.getDate()}</i>${f?icon(f.w):''}</span>${f?`<span class="p">${f.p}%</span>`:''}${hol?`<span class="h">${hol}</span>`:''}${l.slice(0,l.length>mx?mx-1:mx).map(e=>`<span class="e${allday(e)?'':' t'}" style="--k:${colr(e)}">${esc(e.title)}</span>`).join('')}${l.length>mx?`<span class="h" style="color:var(--sub)">ほか${l.length-mx+1}件</span>`:''}${amt?`<span class="m">${short(amt)}</span>`:''}</button>`}
- $('grid').innerHTML=h;
+ later();
  const al=evs.filter(e=>e.outdoor&&wet(fc(e.place||home,e.date))).sort((a,b)=>a.date.localeCompare(b.date));
  $('alert').innerHTML=al.slice(0,2).map(e=>{const f=fc(e.place||home,e.date);return `<button data-k="${esc(e.date)}"><b>${jp(e.date)} ${esc(e.title)}は${NAME[f.w]}予報 ${f.p}%</b><br>${e.rain?'雨の日プラン：'+esc(e.rain):'雨の日プランがまだです。タップして決める'}</button>`}).join('');
  if(view==='k')book();if(view==='r')ledger();
@@ -214,7 +244,8 @@ function ledger(){
  `<div class="two2"><div><span class="lab">収入</span><b>${yen(i)}</b></div><div><span class="lab">収支</span><b>${yen(i-o)}</b></div></div>`+
  (cs.length?`<h2>カテゴリ別の支出</h2>${cs.map(([c,v])=>`<div class="cat"><span>${esc(c)}</span><div class="bar"><i style="width:${v/cs[0][1]*100}%"></i></div><b>${yen(v)}</b></div>`).join('')}`:'');
 }
-function show(){const k=view!=='c';document.querySelector('main').hidden=k;$('alert').hidden=k;$('info').hidden=k;$('kakei').hidden=!k;$('tC').setAttribute('aria-pressed',!k);$('tK').setAttribute('aria-pressed',view==='k');$('tR').setAttribute('aria-pressed',view==='r');draw()}
+let left='';const back=()=>{grid();if(calMode==='v'){if(left===ymk(cur))M().scrollTop=keep;else goDay(cur)}};
+function show(){const k=view!=='c';if(k&&!M().hidden)left=ymk(cur);document.querySelector('main').hidden=k;$('alert').hidden=k;$('info').hidden=k;$('kakei').hidden=!k;$('tC').setAttribute('aria-pressed',!k);$('tK').setAttribute('aria-pressed',view==='k');$('tR').setAttribute('aria-pressed',view==='r');draw()}
 const cats=(t,c)=>[...new Set([...(t==='in'?INC:OUT),...(c?[c]:[])])].map(x=>`<option ${x===c?'selected':''}>${esc(x)}</option>`).join('');
 const evOpt=(k,id)=>'<option value="">なし</option>'+of(k||'').map(e=>`<option value="${esc(e.id)}" ${e.id===id?'selected':''}>${esc(e.title)}</option>`).join('');
 function mform(v){edit=v;mode='mo';
@@ -236,11 +267,10 @@ const mlocal=(x,add)=>{const y=x.date.slice(0,7);mon[y]=(mon[y]||[]).filter(v=>v
 async function mput(x,old){const mv=old&&old.date.slice(0,7)!==x.date.slice(0,7);if(mv)mlocal(old,false);mlocal(x,true);
  if(db)try{await mref(x).set(strip(x));if(mv)await mref(old).delete()}catch{toast('保存できませんでした。通信を確認してもう一度お試しください')}}
 async function mrm(x){mlocal(x,false);if(db)try{await mref(x).delete()}catch{toast('削除できませんでした')}}
-/* 表示中の月と前後の月だけ読み込む */
-function watch(){if(!db)return;const want=[-1,0,1].map(n=>ymk(new Date(cur.getFullYear(),cur.getMonth()+n,1)));
- for(const y in subs)if(!want.includes(y)){subs[y]();delete subs[y]}
- for(const y of want)if(!subs[y]){subs[y]=()=>{};const t=setTimeout(()=>{if(view!=='c'&&!got[y]&&y===ymk(cur))$('kakei').innerHTML='<p>家計簿をまだ読み込めていません。通信を確認してください。</p>'},10000);
-  subs[y]=db.collection(`money/${y}/items`).onSnapshot(q=>{clearTimeout(t);got[y]=1;mon[y]=q.docs.map(d=>({...d.data(),id:d.id})).map(x=>({...x,amount:Number(x.amount)||0,type:x.type==='in'?'in':'out'})).filter(x=>/^\d{4}-\d\d-\d\d$/.test(x.date));draw()},()=>{clearTimeout(t);if(view!=='c')$('kakei').innerHTML='<p>家計簿を読み込めませんでした。ページを開き直してください。</p>'})}}
+/* 家計簿は端末の中にあるので、全部の月をまとめて読む */
+let loaded=false;
+function watch(){if(!db||loaded)return;loaded=true;got=new Proxy({},{get:()=>1});
+ local.each('money/',l=>{mon={};for(const[p,x]of l)if(/^\d{4}-\d\d-\d\d$/.test(x.date))(mon[x.date.slice(0,7)]??=[]).push({...x,id:p.split('/').pop(),amount:Number(x.amount)||0,type:x.type==='in'?'in':'out'});draw()})}
 function day(k){sel=k;edit=null;const l=of(k),ml=mOf(k),ps=[...new Set(l.map(e=>e.place||home))];if(!ps.length)ps.push(home);const n=off(k);
  $('sheet').innerHTML=`<div class="top"><h2>${jp(k)}</h2><button class="x" data-a="close" aria-label="閉じる">×</button></div>`+
  (fc(home,k)?ps.map(p=>{const f=fc(p,k);if(!f)return'';const c=v=>Math.max(0,Math.min(100,v));return `<div class="wx w-${f.w}"><div class="r">${icon(f.w)}<div><strong>${esc(p)} ${NAME[f.w]}</strong>最高${f.hi}℃ / 最低${f.lo}℃${f.n>3?'（目安）':''}</div></div><div class="t">${[['朝',f.parts[0]],['昼',f.parts[1]],['夜',f.parts[2]]].map(([a,b])=>`<span>${a}<b>${c(b)}%</b></span>`).join('')}</div>${f.p>=50?'傘を忘れずに。':f.p>=30?'折りたたみ傘があると安心です。':''}</div>`}).join(''):
@@ -278,11 +308,17 @@ const hhmm=m=>pad(Math.floor(m/60))+':'+pad(m%60),mins=t=>{const[a,b]=t.split(':
 const blank=k=>({title:'',date:k,allDay:false,time:hhmm(Math.min(22,new Date().getHours()+1)*60),end:hhmm(Math.min(22,new Date().getHours()+1)*60+60),place:'',outdoor:false,rain:'',color:0});
 const move=n=>{cur=new Date(cur.getFullYear(),cur.getMonth()+n,1);watch();draw()};
 
-$('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);
-$('now').onclick=()=>{const d=new Date();cur=new Date(d.getFullYear(),d.getMonth(),1);pick=key(d);watch();draw();if(view==='k')book(true)};
+const step=n=>{if(view!=='c')return move(n);const G=$('grid');if(calMode==='h')G.scrollTo({left:G.clientWidth*(1+n),behavior:calm()?'instant':'smooth'});else goDay(new Date(cur.getFullYear(),cur.getMonth()+n,1),0,true)};
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
+document.querySelector('main').addEventListener('scroll',seen,{passive:true});
+let st=0;const settle=()=>{clearTimeout(st);const G=$('grid');if(calMode!=='h'||view!=='c'||!G.clientWidth)return;const n=Math.round(G.scrollLeft/G.clientWidth)-1;if(n&&Math.abs(G.scrollLeft-(n+1)*G.clientWidth)<2){cur=new Date(cur.getFullYear(),cur.getMonth()+n,1);title();grid()}};
+$('grid').addEventListener('scroll',()=>{clearTimeout(st);st=setTimeout(settle,90)},{passive:true});
+addEventListener('resize',()=>{if(calMode==='h')$('grid').scrollLeft=$('grid').clientWidth});
+const setMode=m=>{if(m===calMode)return;calMode=m;base=null;if(view==='c'){grid();M().scrollTop=0;goDay(ymk(cur)===ymk(new Date())?new Date():cur,ymk(cur)===ymk(new Date())?1:0)}};
+$('now').onclick=()=>{const d=new Date();cur=new Date(d.getFullYear(),d.getMonth(),1);pick=key(d);draw();if(view==='k')book(true);if(view==='c')goDay(d,1,true)};
 const dflt=()=>ymk(cur)===ymk(new Date())?key(new Date()):key(cur);
 $('add').onclick=()=>{from=null;view!=='c'?mform(mblank(view==='k'&&pick.slice(0,7)===ymk(cur)?pick:dflt())):form(blank(dflt()))};
-$('tC').onclick=()=>{view='c';show()};$('tK').onclick=()=>{view='k';show();scrollTo(0,0);book(true)};$('tR').onclick=()=>{view='r';show();$('kakei').scrollTop=0};
+$('tC').onclick=()=>{if(view==='c')return;view='c';show();back()};$('tK').onclick=()=>{view='k';show();scrollTo(0,0);book(true)};$('tR').onclick=()=>{view='r';show();$('kakei').scrollTop=0};
 const openM=id=>{const x=Object.values(mon).flat().find(v=>v.id===id);if(x)mform(x)};
 $('kakei').onclick=e=>{const b=e.target.closest('[data-m],[data-b],[data-d],[data-n]');if(!b)return;from=null;
  if(b.dataset.d){pick=b.dataset.d;const d=parse(pick);if(ymk(d)!==ymk(cur)){cur=new Date(d.getFullYear(),d.getMonth(),1);watch();draw()}book(true);return}
@@ -309,17 +345,19 @@ $('sheet').addEventListener('submit',e=>{e.preventDefault();
   v.rid=nid('r');const l=dates(v.date,y,un).map((d,i)=>({...v,date:d,id:i?v.rid+'-'+d:v.id}));many(l);toast(l.length+'件の予定を登録しました')}
  else if($('fA')?.checked){const l=rest(edit).filter(x=>x.id!==v.id).map(x=>({...v,id:x.id,date:x.date}));many([v,...l]);toast(l.length+1+'件に反映しました')}
  else put(v);
- const d=parse(v.date);cur=new Date(d.getFullYear(),d.getMonth(),1);watch();draw();day(v.date)});
+ const d=parse(v.date);if(calMode==='h')goDay(d);else{grid();const y=weekOf(d)*RH-M().scrollTop;if(y<0||y>M().clientHeight-130)goDay(d,1)}draw();day(v.date)});
 $('dlg').onclick=e=>{if(e.target===$('dlg')&&!edit)$('dlg').close()};
 $('dlg').addEventListener('close',()=>{edit=null;sel=null});
 $('undo').onclick=()=>{$('toast').hidden=true;last&&last()};
-let sx=0,sy=0,sw=false;for(const id of['grid','kakei']){$(id).addEventListener('touchstart',e=>{sw=id==='grid'||!!e.target.closest('.kg');sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
+let sx=0,sy=0,sw=false;for(const id of['kakei']){$(id).addEventListener('touchstart',e=>{sw=!!e.target.closest('.kg');sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
 $(id).addEventListener('touchend',e=>{const x=e.changedTouches[0].clientX-sx,y=e.changedTouches[0].clientY-sy;if(sw&&Math.abs(x)>60&&Math.abs(x)>2*Math.abs(y))move(x<0?1:-1)},{passive:true})}
 /* 設定: 場所の追加とバックアップ */
 function sett(){edit=null;mode='st';$('sheet').innerHTML=`<div class="top"><h2>設定</h2><button class="x" data-a="close" aria-label="閉じる">×</button></div>
+<p style="margin:12px 0 0;font-size:14px;color:var(--sub)">カレンダーの動き</p><div class="seg"><label><input type="radio" name="cm" value="v" ${calMode==='v'?'checked':''}><span>縦にスクロール</span></label><label><input type="radio" name="cm" value="h" ${calMode==='h'?'checked':''}><span>横にスライド</span></label></div>
 <form id="pf"><label for="pq">天気を見る場所を追加</label><div class="two"><input id="pq" maxlength="40" placeholder="例：清瀬市"><button class="go" style="margin:0;min-height:46px">検索</button></div></form><div id="pr" role="status"></div>
 <h2 style="font-size:18px;margin-top:26px">家計簿のカテゴリ</h2><form id="cf"><label for="co">支出（「、」で区切る）</label><textarea id="co" rows="3">${esc(OUT.join("、"))}</textarea><label for="ci">収入</label><textarea id="ci" rows="2">${esc(INC.join("、"))}</textarea><button class="go" style="margin-top:10px">カテゴリを保存</button></form><h2 style="font-size:18px;margin-top:26px">バックアップ</h2><p style="margin:4px 0;font-size:14px;color:var(--sub)">予定と家計簿はこの端末の中だけに保存されます。機種変更や故障に備えて、ときどき書き出してください。</p>
-<button class="go" id="ex">データを書き出す</button><label class="go alt" style="display:grid;place-items:center;cursor:pointer" for="im">データを読み込む</label><input id="im" type="file" accept=".json,application/json" style="position:absolute;opacity:0;width:1px;height:1px">`;
+<button class="go" id="ex">データを書き出す</button><label class="go alt" style="display:grid;place-items:center;cursor:pointer" for="im">データを読み込む</label><input id="im" type="file" accept=".json,application/json" style="position:absolute;opacity:0;width:1px;height:1px"><p style="font-size:14px;color:var(--sub);margin:22px 0 0">天気の数字は降水確率です。色の薄い日（4日以上先）は変わりやすいので目安にしてください。天気データ：<a href="https://open-meteo.com/" target="_blank" rel="noopener" style="color:inherit">Open-Meteo.com</a>（CC BY 4.0）</p>`;
+ for(const q of document.querySelectorAll('[name=cm]'))q.onchange=()=>{setMode(q.value);db.doc('settings/view').set({mode:q.value})};
  $('pf').onsubmit=async e=>{e.preventDefault();e.stopPropagation();const q=$('pq').value.trim();if(!q)return;$('pr').textContent='検索中…';
   try{const j=await(await fetch('https://geocoding-api.open-meteo.com/v1/search?'+new URLSearchParams({name:q,count:'6',language:'ja',countryCode:'JP'}))).json(),l=j.results||[];
    $('pr').innerHTML=l.map((x,i)=>`<button class="ev" data-i="${i}" style="--k:#2746d8"><b>${esc(x.name)}</b><span>${esc([x.admin1,x.admin2].filter(Boolean).join(' '))}</span></button>`).join('')||'<p>見つかりませんでした。「市」「町」を付けるか外して、もう一度お試しください。</p>';
@@ -329,14 +367,14 @@ function sett(){edit=null;mode='st';$('sheet').innerHTML=`<div class="top"><h2>�
  $('ex').onclick=async()=>{const d={};for(const p of local.all())d[p]=local.get(p);const f=new File([JSON.stringify({app:'tenki-calendar',v:1,data:d})],`tenki-calendar-${key(new Date())}.json`,{type:'application/json'});
   if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}}
   const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)};
- $('im').onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());if(j.app!=='tenki-calendar')throw 0;let n=0;for(const[p,d]of Object.entries(j.data))if(/^(events\/[\w.-]+|settings\/(main|money|places|cats)|money\/\d{4}-\d\d\/items\/[\w.-]+)$/.test(p)&&d&&typeof d==='object'){await db.doc(p).set(d);n++}$('dlg').close();toast(n+'件を読み込みました')}catch{toast('このファイルは読み込めませんでした')}};
+ $('im').onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());if(j.app!=='tenki-calendar')throw 0;let n=0;for(const[p,d]of Object.entries(j.data))if(/^(events\/[\w.-]+|settings\/(main|money|places|cats|view)|money\/\d{4}-\d\d\/items\/[\w.-]+)$/.test(p)&&d&&typeof d==='object'){await db.doc(p).set(d);n++}$('dlg').close();toast(n+'件を読み込みました')}catch{toast('このファイルは読み込めませんでした')}};
  open_()}
 $('set').onclick=sett;
 const hro=new ResizeObserver(()=>document.body.style.setProperty('--hh',document.querySelector('header').offsetHeight+'px'));hro.observe(document.querySelector('header'));
 navigator.serviceWorker?.register('sw.js').catch(()=>{});
 let td=key(new Date());document.addEventListener('visibilitychange',()=>{const t=key(new Date());if(document.hidden)return;if(t!==td){td=t;draw()}weather()});
 
-const start=s=>{if(s?.cur)cur=parse(s.cur);if(s?.view==='k'||s?.view==='r')view=s.view;show();if(s?.f)s.mode==='mo'?mform(s.f):form(s.f)};
+const start=s=>{if(s?.cur)cur=parse(s.cur);if(s?.view==='k'||s?.view==='r')view=s.view;show();goDay(new Date(),1);if(s?.f)s.mode==='mo'?mform(s.f):form(s.f)};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({cur:key(cur),view,mode,f:edit&&$('f')&&mode!=='bu'?(mode==='mo'?mvals():vals()):null}));
 hot?.ready?hot.ready(start):start(hot?.data);
 (async()=>{$('save').textContent=' 予定を読み込み中…';
@@ -346,6 +384,8 @@ hot?.ready?hot.ready(start):start(hot?.data);
  db.collection('events').onSnapshot(q=>{clearTimeout(t);$('save').textContent='';evs=q.docs.map(d=>({...d.data(),id:d.id})).filter(e=>/^\d{4}-\d\d-\d\d$/.test(e.date));draw()},bad);
  watch();draw();
  db.doc('settings/money').onSnapshot(s=>{budget=s.exists?Number(s.data().budget)||0:0;draw()},()=>{});
+ {const m=local.get('settings/view')?.mode;if(m==='h')setMode('h')}
+ db.doc('settings/view').onSnapshot(s=>{if(s.exists)setMode(s.data().mode==='h'?'h':'v')},()=>{});
  db.doc('settings/cats').onSnapshot(s=>{const d=s.exists&&s.data();if(Array.isArray(d.out)&&d.out.length)OUT=d.out.map(String);if(Array.isArray(d.inc)&&d.inc.length)INC=d.inc.map(String)},()=>{});
  db.doc('settings/places').onSnapshot(s=>{if(s.exists){Object.assign(PL,s.data());draw();weather()}},()=>{});weather();navigator.storage?.persist?.();
  db.doc('settings/main').onSnapshot(s=>{const h=s.exists&&s.data().home;if(PL[h]){home=h;draw()}},()=>{});
