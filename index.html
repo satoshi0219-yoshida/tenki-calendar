@@ -3,13 +3,13 @@
 <title>天気つきカレンダー</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
-<meta name="theme-color" content="#2746d8"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="天気カレンダー">
+<meta name="theme-color" content="#2746d8"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="天気カレンダー">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0e1430);--ink:light-dark(#141a3a,#eef0ff);--sub:light-dark(#5b6080,#a9b0d6);--line:light-dark(#dfe1ec,#2a3260);--blue:light-dark(#2746d8,#2238a8);--sun:light-dark(#ffe27a,#6b5510);--cloud:light-dark(#e6e6ea,#343a58);--rain:light-dark(#a9c2ff,#2c4bbd);--snow:light-dark(#d8f1fb,#23566e);--red:light-dark(#cc2946,#ff8fa0);--sat:light-dark(#2746d8,#9db1ff);--accent:#ffc918}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%;overflow:hidden}html{background:#2746d8}
+html,body{height:100%;overflow:hidden}html{background:#2746d8}body{background:#2746d8;padding-top:var(--hh,116px)}main,#kakei{background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif;overflow-x:clip;display:flex;flex-direction:column}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;touch-action:manipulation}
@@ -32,7 +32,7 @@ header button{min-width:44px;height:44px;border-radius:12px;font-weight:700;font
 <div id="info"><label for="home">場所</label><select id="home"></select><span id="wxs"></span><button id="set">設定</button></div></header>
 <div id="alert"></div>
 <style>
-main{flex:1;display:flex;flex-direction:column;width:100%;max-width:900px;margin:0 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}header,#alert{flex:none}
+main{flex:1;display:flex;flex-direction:column;width:100%;max-width:900px;margin:0 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}#alert{flex:none}header{position:fixed;top:0;left:0;right:0;z-index:1}@media(display-mode:standalone){header{padding-top:calc(28px + env(safe-area-inset-top))}}
 #dow,#grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
 #dow{text-align:center;font-size:13px;padding:4px 0;color:var(--sub)}
 #dow :first-child{color:var(--red)}#dow :last-child{color:var(--sat)}
@@ -309,6 +309,7 @@ function sett(){edit=null;mode='st';$('sheet').innerHTML=`<div class="top"><h2>�
  $('im').onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());if(j.app!=='tenki-calendar')throw 0;let n=0;for(const[p,d]of Object.entries(j.data))if(/^(events\/[\w.-]+|settings\/(main|money|places)|money\/\d{4}-\d\d\/items\/[\w.-]+)$/.test(p)&&d&&typeof d==='object'){await db.doc(p).set(d);n++}$('dlg').close();toast(n+'件を読み込みました')}catch{toast('このファイルは読み込めませんでした')}};
  open_()}
 $('set').onclick=sett;
+const hro=new ResizeObserver(()=>document.body.style.setProperty('--hh',document.querySelector('header').offsetHeight+'px'));hro.observe(document.querySelector('header'));
 navigator.serviceWorker?.register('sw.js').catch(()=>{});
 let td=key(new Date());document.addEventListener('visibilitychange',()=>{const t=key(new Date());if(document.hidden)return;if(t!==td){td=t;draw()}weather()});
 
