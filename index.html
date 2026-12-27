@@ -146,7 +146,7 @@ const local=(()=>{const P='tc:db:',L=new Set(),get=p=>{try{return JSON.parse(loc
  const all=()=>Object.keys(localStorage).filter(k=>k.startsWith(P)).map(k=>k.slice(P.length));
  const sub=f=>{L.add(f);queueMicrotask(()=>L.has(f)&&f());return()=>L.delete(f)};
  return{all,get,doc:p=>({async set(d){localStorage.setItem(P+p,JSON.stringify(d));fire()},async delete(){localStorage.removeItem(P+p);fire()},onSnapshot:n=>sub(()=>{const d=get(p);n({exists:!!d,data:()=>d})})}),
- collection:c=>({onSnapshot:n=>sub(()=>n({docs:all().filter(p=>p.startsWith(c+'/')&&!p.slice(c.length+1).includes('/')).map(p=>{const d=get(p);return{id:p.slice(c.length+1),data:()=>d}})}))})}})();
+ collection:c=>({onSnapshot:n=>sub(()=>n({docs:all().filter(p=>p.startsWith(c+'/')&&!p.slice(c.length+1).includes('/')).sort().map(p=>{const d=get(p);return{id:p.slice(c.length+1),data:()=>d}})}))})}})();
 const HOL={'2026-12-31':'','2027-01-01':'元日','2027-01-11':'成人の日','2027-02-11':'建国記念の日','2027-02-23':'天皇誕生日','2027-03-21':'春分の日','2027-03-22':'振替休日','2027-04-29':'昭和の日','2027-05-03':'憲法記念日','2027-05-04':'みどりの日','2027-05-05':'こどもの日','2027-07-19':'海の日','2027-08-11':'山の日','2027-09-20':'敬老の日','2027-09-23':'秋分の日','2027-10-11':'スポーツの日','2027-11-03':'文化の日','2027-11-23':'勤労感謝の日'};
 const CL='<path d="M7 19a5 5 0 0 1 .4-10A6 6 0 0 1 19 10.500a4.300 4.300 0 0 1-.5 8.500z" ';
 const icon=w=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+({
@@ -155,7 +155,7 @@ cloud:CL+'fill="#8b90a8"/>',
 rain:'<g transform="translate(0 -4)">'+CL+'fill="#3d4569"/></g><path d="M8 18l-1.500 4M13 18l-1.500 4M18 18l-1.500 4" stroke="#1c4dff" stroke-width="2.200" stroke-linecap="round"/>',
 snow:'<g transform="translate(0 -4)">'+CL+'fill="#6d86a8"/></g><g fill="#fff" stroke="#3a87b0"><circle cx="7" cy="20" r="1.700"/><circle cx="12.500" cy="21" r="1.700"/><circle cx="18" cy="20" r="1.700"/></g>'})[w]+'</svg>';
 
-const OUT=['食費','日用品','交通費','デート・交際','運動・趣味','衣服・美容','医療','住居・光熱','通信費','その他'],INC=['給料','副収入','その他'];
+let OUT=['食費','日用品','交通費','デート・交際','運動・趣味','衣服・美容','医療','住居・光熱','通信費','その他'],INC=['給料','副収入','その他'];
 const yen=n=>(n<0?'-':'')+'¥'+Math.abs(n).toLocaleString('ja-JP'),short=n=>n>=100000?'¥'+(Math.floor(n/1000)/10)+'万':yen(n);
 const num=v=>{const n=Number(String(v).normalize('NFKC').replace(/[^\d]/g,''));return n>0&&n<1e9?n:0};
 let mon={},subs={},got={},budget=0,view='c',mode='ev',from=null; /* mon: 月ごとの家計簿 {'2026-12':[…]} */
@@ -296,17 +296,18 @@ $(id).addEventListener('touchend',e=>{const x=e.changedTouches[0].clientX-sx,y=e
 /* 設定: 場所の追加とバックアップ */
 function sett(){edit=null;mode='st';$('sheet').innerHTML=`<div class="top"><h2>設定</h2><button class="x" data-a="close" aria-label="閉じる">×</button></div>
 <form id="pf"><label for="pq">天気を見る場所を追加</label><div class="two"><input id="pq" maxlength="40" placeholder="例：清瀬市"><button class="go" style="margin:0;min-height:46px">検索</button></div></form><div id="pr" role="status"></div>
-<h2 style="font-size:18px;margin-top:26px">バックアップ</h2><p style="margin:4px 0;font-size:14px;color:var(--sub)">予定と家計簿はこの端末の中だけに保存されます。機種変更や故障に備えて、ときどき書き出してください。</p>
+<h2 style="font-size:18px;margin-top:26px">家計簿のカテゴリ</h2><form id="cf"><label for="co">支出（「、」で区切る）</label><textarea id="co" rows="3">${esc(OUT.join("、"))}</textarea><label for="ci">収入</label><textarea id="ci" rows="2">${esc(INC.join("、"))}</textarea><button class="go" style="margin-top:10px">カテゴリを保存</button></form><h2 style="font-size:18px;margin-top:26px">バックアップ</h2><p style="margin:4px 0;font-size:14px;color:var(--sub)">予定と家計簿はこの端末の中だけに保存されます。機種変更や故障に備えて、ときどき書き出してください。</p>
 <button class="go" id="ex">データを書き出す</button><label class="go alt" style="display:grid;place-items:center;cursor:pointer" for="im">データを読み込む</label><input id="im" type="file" accept=".json,application/json" style="position:absolute;opacity:0;width:1px;height:1px">`;
  $('pf').onsubmit=async e=>{e.preventDefault();e.stopPropagation();const q=$('pq').value.trim();if(!q)return;$('pr').textContent='検索中…';
   try{const j=await(await fetch('https://geocoding-api.open-meteo.com/v1/search?'+new URLSearchParams({name:q,count:'6',language:'ja',countryCode:'JP'}))).json(),l=j.results||[];
    $('pr').innerHTML=l.map((x,i)=>`<button class="ev" data-i="${i}" style="--k:#2746d8"><b>${esc(x.name)}</b><span>${esc([x.admin1,x.admin2].filter(Boolean).join(' '))}</span></button>`).join('')||'<p>見つかりませんでした。「市」「町」を付けるか外して、もう一度お試しください。</p>';
    for(const b of $('pr').querySelectorAll('[data-i]'))b.onclick=()=>{const x=l[b.dataset.i];let n=x.name;if(PL[n])n+=`（${x.admin1||'別'}）`;PL[n]=[x.latitude,x.longitude];db.doc('settings/places').set({...PL});weather(true);$('dlg').close();toast(n+'を追加しました')}}
   catch{$('pr').textContent='検索できませんでした。通信を確認してください。'}};
+ $('cf').onsubmit=e=>{e.preventDefault();e.stopPropagation();const g=i=>[...new Set($(i).value.split(/[、,\n]/).map(x=>x.trim().slice(0,20)).filter(Boolean))],out=g('co'),inc=g('ci');if(!out.length||!inc.length){toast('カテゴリを1つ以上入れてください');return}db.doc('settings/cats').set({out,inc});$('dlg').close();toast('カテゴリを保存しました')};
  $('ex').onclick=async()=>{const d={};for(const p of local.all())d[p]=local.get(p);const f=new File([JSON.stringify({app:'tenki-calendar',v:1,data:d})],`tenki-calendar-${key(new Date())}.json`,{type:'application/json'});
   if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}}
   const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)};
- $('im').onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());if(j.app!=='tenki-calendar')throw 0;let n=0;for(const[p,d]of Object.entries(j.data))if(/^(events\/[\w.-]+|settings\/(main|money|places)|money\/\d{4}-\d\d\/items\/[\w.-]+)$/.test(p)&&d&&typeof d==='object'){await db.doc(p).set(d);n++}$('dlg').close();toast(n+'件を読み込みました')}catch{toast('このファイルは読み込めませんでした')}};
+ $('im').onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());if(j.app!=='tenki-calendar')throw 0;let n=0;for(const[p,d]of Object.entries(j.data))if(/^(events\/[\w.-]+|settings\/(main|money|places|cats)|money\/\d{4}-\d\d\/items\/[\w.-]+)$/.test(p)&&d&&typeof d==='object'){await db.doc(p).set(d);n++}$('dlg').close();toast(n+'件を読み込みました')}catch{toast('このファイルは読み込めませんでした')}};
  open_()}
 $('set').onclick=sett;
 const hro=new ResizeObserver(()=>document.body.style.setProperty('--hh',document.querySelector('header').offsetHeight+'px'));hro.observe(document.querySelector('header'));
@@ -323,6 +324,7 @@ hot?.ready?hot.ready(start):start(hot?.data);
  db.collection('events').onSnapshot(q=>{clearTimeout(t);$('save').textContent='';evs=q.docs.map(d=>({...d.data(),id:d.id})).filter(e=>/^\d{4}-\d\d-\d\d$/.test(e.date));draw()},bad);
  watch();draw();
  db.doc('settings/money').onSnapshot(s=>{budget=s.exists?Number(s.data().budget)||0:0;draw()},()=>{});
+ db.doc('settings/cats').onSnapshot(s=>{const d=s.exists&&s.data();if(Array.isArray(d.out)&&d.out.length)OUT=d.out.map(String);if(Array.isArray(d.inc)&&d.inc.length)INC=d.inc.map(String)},()=>{});
  db.doc('settings/places').onSnapshot(s=>{if(s.exists){Object.assign(PL,s.data());draw();weather()}},()=>{});weather();navigator.storage?.persist?.();
  db.doc('settings/main').onSnapshot(s=>{const h=s.exists&&s.data().home;if(PL[h]){home=h;draw()}},()=>{});
 })();
